@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -17,11 +17,13 @@ const letters = [
 ] as const;
 
 const strokePoints: { x: number; y: number }[] = [];
+const largeWordPoints: { x: number; y: number; z: number }[] = [];
 let column = 0;
 letters.forEach((letter, letterIndex) => {
   letter.forEach((row, y) => {
     [...row].forEach((cell, x) => {
       if (cell !== "1") return;
+      largeWordPoints.push({ x: column + x, y: 3 - y, z: 0 });
       strokePoints.push({ x: column + x, y: 3 - y });
       if (row[x + 1] === "1") strokePoints.push({ x: column + x + 0.5, y: 3 - y });
       if (letter[y + 1]?.[x] === "1") strokePoints.push({ x: column + x, y: 2.5 - y });
@@ -112,7 +114,13 @@ function disposeModel(model: THREE.Object3D) {
   geometries.forEach((geometry) => geometry.dispose());
 }
 
-export default function PrismScene() {
+export default function PrismScene({
+  variant = "original",
+  sceneSwitch,
+}: {
+  variant?: "original" | "large";
+  sceneSwitch?: ReactNode;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const zoomModeRef = useRef(true);
@@ -165,6 +173,8 @@ export default function PrismScene() {
     const spinCamera = new THREE.PerspectiveCamera(45, 1, 8, 600);
     spinCamera.position.z = spinDistance;
     const word = new THREE.Group();
+    const initialWordScale = 0.7;
+    word.scale.setScalar(initialWordScale);
     scene.add(word);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x44525e, 2));
     const light = new THREE.DirectionalLight(0xffffff, 2.5);
@@ -213,9 +223,11 @@ export default function PrismScene() {
           backgroundDirty = false;
         }
         renderer.clear();
-        renderer.render(backgroundScene, camera);
-        // Keep the word readable while retaining depth within the background field.
-        renderer.clearDepth();
+        if (variant === "original") {
+          renderer.render(backgroundScene, camera);
+          // Keep the word readable while retaining depth within the background field.
+          renderer.clearDepth();
+        }
         renderer.render(scene, spinModeRef.current ? spinCamera : camera);
       });
     };
@@ -288,12 +300,12 @@ export default function PrismScene() {
     const rotateUp = () => rotate(0, -Math.PI / 12);
     const rotateDown = () => rotate(0, Math.PI / 12);
     const adjustZoom = (amount: number) => {
-      word.scale.setScalar(THREE.MathUtils.clamp(word.scale.x * Math.exp(amount), 0.75, 8));
+      word.scale.setScalar(THREE.MathUtils.clamp(word.scale.x * Math.exp(amount), initialWordScale * 0.75, 8));
       render();
     };
     const zoomInModel = () => adjustZoom(0.2);
     const zoomOutModel = () => adjustZoom(-0.2);
-    const resetView = (scale = 1) => {
+    const resetView = (scale = initialWordScale) => {
       camera.rotation.set(0, 0, 0, "YXZ");
       savedLook.set(0, 0, 0, "YXZ");
       word.quaternion.identity();
@@ -418,7 +430,7 @@ export default function PrismScene() {
       elapsed = 0;
       previousTime = 0;
       lastFormationTime = 0;
-      resetView(0.9);
+      resetView(initialWordScale * 0.9);
       introProgress = reducedMotion.matches ? 1 : 0;
       updateFormation?.(introProgress, elapsed, reducedMotion.matches ? 0 : 1);
       render();
@@ -471,12 +483,14 @@ export default function PrismScene() {
       const height = bounds.getSize(new THREE.Vector3()).y;
       model.position.sub(bounds.getCenter(new THREE.Vector3()));
       model.updateMatrixWorld(true);
-      const scale = 0.35 / height;
-      const formation = wordPoints.map(({ x, y, z }, index) => ({
+      const points = variant === "large" ? largeWordPoints : wordPoints;
+      const scale = (variant === "large" ? 1.8 : 0.35) / height;
+      const jitter = variant === "large" ? 0.04 : 0.12;
+      const formation = points.map(({ x, y, z }, index) => ({
         position: new THREE.Vector3(
-          x - (wordWidth - 1) / 2 + Math.sin(index * 2.31) * 0.12,
-          y + Math.sin(index * 1.73) * 0.13,
-          z + Math.sin(index * 3.17) * 0.15,
+          x - (wordWidth - 1) / 2 + Math.sin(index * 2.31) * jitter,
+          y + Math.sin(index * 1.73) * (variant === "large" ? 0.04 : 0.13),
+          z + Math.sin(index * 3.17) * (variant === "large" ? 0.04 : 0.15),
         ),
         rotation: new THREE.Quaternion().setFromEuler(new THREE.Euler(
           Math.sin(index * 1.13) * 0.18,
@@ -521,26 +535,30 @@ export default function PrismScene() {
         setStatus("error");
         return;
       }
-      const instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(wordPoints.length * 16), 16);
+      const instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(points.length * 16), 16);
       instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      const backgroundMatrix = new THREE.InstancedBufferAttribute(new Float32Array(backgroundPoints.length * 16), 16);
-      backgroundMatrix.setUsage(THREE.DynamicDrawUsage);
+      const backgroundMatrix = variant === "original"
+        ? new THREE.InstancedBufferAttribute(new Float32Array(backgroundPoints.length * 16), 16)
+        : null;
+      backgroundMatrix?.setUsage(THREE.DynamicDrawUsage);
       merged.forEach(({ geometry, material }) => {
-        const mesh = new THREE.InstancedMesh(geometry, material, wordPoints.length);
+        const mesh = new THREE.InstancedMesh(geometry, material, points.length);
         mesh.instanceMatrix = instanceMatrix;
         mesh.frustumCulled = false;
         word.add(mesh);
         instances.push(mesh);
 
-        const dimmed = material.clone();
-        if ("color" in dimmed && dimmed.color instanceof THREE.Color) dimmed.color.multiplyScalar(0.12);
-        if ("emissive" in dimmed && dimmed.emissive instanceof THREE.Color) dimmed.emissive.multiplyScalar(0.12);
-        const backgroundMesh = new THREE.InstancedMesh(geometry, dimmed, backgroundPoints.length);
-        backgroundMesh.instanceMatrix = backgroundMatrix;
-        backgroundMesh.frustumCulled = false;
-        backgroundScene.add(backgroundMesh);
-        backgroundInstances.push(backgroundMesh);
-        backgroundMaterials.push(dimmed);
+        if (backgroundMatrix) {
+          const dimmed = material.clone();
+          if ("color" in dimmed && dimmed.color instanceof THREE.Color) dimmed.color.multiplyScalar(0.12);
+          if ("emissive" in dimmed && dimmed.emissive instanceof THREE.Color) dimmed.emissive.multiplyScalar(0.12);
+          const backgroundMesh = new THREE.InstancedMesh(geometry, dimmed, backgroundPoints.length);
+          backgroundMesh.instanceMatrix = backgroundMatrix;
+          backgroundMesh.frustumCulled = false;
+          backgroundScene.add(backgroundMesh);
+          backgroundInstances.push(backgroundMesh);
+          backgroundMaterials.push(dimmed);
+        }
       });
       const position = new THREE.Vector3();
       const rotation = new THREE.Quaternion();
@@ -551,7 +569,7 @@ export default function PrismScene() {
       const frustum = new THREE.Frustum();
       const projection = new THREE.Matrix4();
       const backgroundBounds = new THREE.Sphere();
-      updateBackground = (time) => {
+      if (backgroundMatrix) updateBackground = (time) => {
         const radius = 48;
         camera.updateMatrixWorld();
         frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -642,7 +660,7 @@ export default function PrismScene() {
       renderer.dispose();
       canvas.remove();
     };
-  }, []);
+  }, [variant]);
 
   return (
     <div className="hero-model" ref={containerRef} data-zoom-mode={zoomMode && status === "ready"}>
@@ -679,6 +697,7 @@ export default function PrismScene() {
         >
           {spinMode ? "View: spin" : "View: look"}
         </button>
+        {sceneSwitch}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@
 .hero-model canvas.is-dragging { cursor: grabbing; }
 .hero-model canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .hero-model-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; color: var(--muted); text-align: center; }
-.hero-model-controls { position: absolute; z-index: 2; bottom: 14px; left: 16px; display: flex; gap: 6px; }
+.hero-model-controls { position: absolute; z-index: 2; bottom: 14px; left: 16px; display: flex; max-width: calc(100% - 32px); flex-wrap: wrap; gap: 6px; }
 .hero-model-controls button { min-height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--sidebar); color: var(--muted); font-size: 10px; }
 .hero-model-controls button:hover:not(:disabled), .hero-model-controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .hero-model-controls button:disabled { opacity: .4; cursor: not-allowed; }
