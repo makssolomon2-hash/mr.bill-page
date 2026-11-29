@@ -95,6 +95,8 @@ faces.forEach(({ x, y }, index) => {
   });
 });
 const backgroundCount = 2400;
+const introDuration = 5.2;
+const backgroundRevealStart = 0.75;
 const backgroundPoints = Array.from({ length: backgroundCount }, (_, index) => {
   const random = (seed: number) => fraction(Math.sin(index * 127.1 + seed * 311.7) * 43758.5453);
   const y = 1 - 2 * (index + 0.1 + random(1) * 0.8) / backgroundCount;
@@ -348,6 +350,8 @@ export default function PrismScene({
     let introProgress = 1;
     let wordVisible = true;
     let baseSpinFov = spinCamera.fov;
+    let viewHeight = 1;
+    let viewAspect = 1;
     let updateFormation: ((progress: number, time: number, floatAmount: number) => void) | null = null;
     let updateBackground: ((time: number) => void) | null = null;
     let lastFormationTime = 0;
@@ -446,12 +450,12 @@ export default function PrismScene({
       renderFrame = requestAnimationFrame(() => {
         renderFrame = 0;
         if (failed) return;
-        if (backgroundDirty) {
+        if (backgroundDirty && introProgress > backgroundRevealStart) {
           updateBackground?.(reducedMotion.matches ? 0 : elapsed);
           backgroundDirty = false;
         }
         renderer.clear();
-        if (variant === "original") {
+        if (variant === "original" && introProgress > backgroundRevealStart) {
           if (backgroundBlurRef.current && backgroundComposer) backgroundComposer.render();
           else renderer.render(backgroundScene, camera);
           // Keep the word readable while retaining depth within the background field.
@@ -492,7 +496,8 @@ export default function PrismScene({
       if (!width || !height) return;
       const aspect = width / height;
       const wordSize = variant === "large" ? 2 : 1;
-      const viewHeight = Math.max(11 * wordSize, (wordWidth * wordSize + 3) / aspect);
+      viewAspect = aspect;
+      viewHeight = Math.max(11 * wordSize, (wordWidth * wordSize + 3) / aspect);
       const desiredHeight = Math.min(viewHeight * closeupDistance / cameraDistance * 0.99, viewHeight * aspect * closeupDistance / cameraDistance * 1.1);
       if (model) {
         closeupModel.scale.setScalar(desiredHeight / closeupHeight);
@@ -512,7 +517,7 @@ export default function PrismScene({
         horizontalBlur.uniforms.h.value = 1 / width;
         verticalBlur.uniforms.v.value = 1 / height;
       }
-      updateBackground?.(reducedMotion.matches ? 0 : elapsed);
+      if (introProgress > backgroundRevealStart) updateBackground?.(reducedMotion.matches ? 0 : elapsed);
       render();
     };
     const animate = (time: number) => {
@@ -523,11 +528,13 @@ export default function PrismScene({
       elapsed += delta;
       closeupPivot.position.y = Math.sin(elapsed * 0.14) * 0.1;
       if (introProgress < 1) {
-        introProgress = Math.min(1, introProgress + delta / 4);
+        const forming = introProgress < backgroundRevealStart;
+        introProgress = Math.min(1, introProgress + delta / introDuration);
+        if (forming) updateFormation?.(introProgress, elapsed, 1);
       }
       if (time - lastFormationTime >= 1000 / 30) {
-        if (wordVisible || introProgress < 1) updateFormation?.(introProgress, elapsed, 1);
-        backgroundDirty = true;
+        if (introProgress >= backgroundRevealStart && wordVisible) updateFormation?.(introProgress, elapsed, 1);
+        if (introProgress > backgroundRevealStart) backgroundDirty = true;
         lastFormationTime = time;
       }
       render();
@@ -539,11 +546,18 @@ export default function PrismScene({
         frame = requestAnimationFrame(animate);
       }
     };
+    const finishIntro = () => {
+      if (introProgress === 1) return;
+      introProgress = 1;
+      updateFormation?.(1, elapsed, reducedMotion.matches ? 0 : 1);
+      backgroundDirty = true;
+      render();
+    };
     const onMotionChange = () => {
       if (reducedMotion.matches) {
         cancelAnimationFrame(frame);
         frame = 0;
-        introProgress = 1;
+        finishIntro();
         closeupPivot.position.y = 0;
         updateFormation?.(1, elapsed, 0);
         updateBackground?.(0);
@@ -586,6 +600,7 @@ export default function PrismScene({
       render();
     };
     changeViewRef.current = (spin, changed) => {
+      finishIntro();
       if (changed && spin) {
         stopNote();
         savedLook.copy(camera.rotation);
@@ -643,6 +658,7 @@ export default function PrismScene({
       if (event.pointerType === "mouse" ? event.button !== 0 && event.button !== 2 : event.button !== 0) {
         return;
       }
+      finishIntro();
       if (pointerId !== null) {
         if (event.pointerType === "touch" && zoomModeRef.current && touches.size === 1) {
           hadMultipleTouches = true;
@@ -742,6 +758,7 @@ export default function PrismScene({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (!model) return;
+      if (["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "=", "-", "Home"].includes(event.key)) finishIntro();
       if (event.key === "Enter" || event.key === " ") changeViewMode(!spinModeRef.current);
       else if (event.key === "ArrowLeft") rotateLeft();
       else if (event.key === "ArrowRight") rotateRight();
@@ -766,6 +783,7 @@ export default function PrismScene({
     };
     const onWheel = (event: WheelEvent) => {
       if (!zoomModeRef.current || !model || failed || event.ctrlKey || event.metaKey) return;
+      finishIntro();
       event.preventDefault();
       event.stopPropagation();
       const delta = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? container.clientHeight : 1);
@@ -782,7 +800,7 @@ export default function PrismScene({
       elapsed = 0;
       previousTime = 0;
       lastFormationTime = 0;
-      resetView(initialWordScale * 0.9);
+      resetView(initialWordScale);
       introProgress = reducedMotion.matches ? 1 : 0;
       updateFormation?.(introProgress, elapsed, reducedMotion.matches ? 0 : 1);
       render();
@@ -959,28 +977,22 @@ export default function PrismScene({
         const box = localBounds.clone().applyMatrix4(boundsMatrix.compose(position, rotation, boundsScale.setScalar(scale))).expandByScalar(margin);
         return {
           position, rotation, scale, poseIndex, bounds: box,
-          spin: new THREE.Vector3(
-            (random(8) - 0.5) * 0.2,
-            (random(9) - 0.5) * 0.2,
-            (random(10) - 0.5) * 0.2,
+          flightDirection: new THREE.Vector2(
+            Math.cos(random(12) * Math.PI * 2),
+            Math.sin(random(12) * Math.PI * 2),
           ),
-          scatter: new THREE.Vector3(random(12) - 0.5, random(13) - 0.5, random(14) - 0.5).normalize().multiplyScalar(2),
+          flightDepth: 105 + random(13) * 55,
+          flightDelay: random(14) * 0.12,
+          flightEnd: 0.8 + random(17) * 0.2,
+          flightAxis: new THREE.Vector3(random(18) - 0.5, random(19) - 0.5, random(20) - 0.5).normalize(),
+          flightTurns: (random(21) < 0.5 ? -1 : 1) * Math.PI * (2 + random(22)),
+          flightCurve: (random(23) - 0.5) * 2,
           tint: pastelTint(random(15), random(16)),
         };
       });
       // The padded bounds cover idle translation and rotation without requiring collision physics.
       const maxRadius = Math.max(...poses.map((pose) => pose.radius)) * modelHeight * 1.1;
       const formation = separateWordModels(candidates, (maxRadius + 0.009 + maxRadius * 0.045 + 0.003) * 2);
-      let minimumDistanceSquared = Infinity;
-      for (let i = 0; i < formation.length; i++) {
-        for (let j = 0; j < i; j++) {
-          minimumDistanceSquared = Math.min(minimumDistanceSquared, formation[i].position.distanceToSquared(formation[j].position));
-        }
-      }
-      // Keep bounding spheres apart while the entrance spins, then settle into the tighter padded boxes.
-      const safeExpansion = Math.max(1, (maxRadius + 0.009 * Math.sqrt(3)) * 2 / Math.sqrt(minimumDistanceSquared));
-      const focusPoint = formation.reduce((closest, point) =>
-        point.position.lengthSq() < closest.position.lengthSq() ? point : closest);
       const floatDistance = 0.65;
       const floatPadding = Math.sqrt(3) * floatDistance + 0.02;
       const backgroundRadius = (point: typeof backgroundPoints[number]) => point.size * poses[point.poseIndex].radius + floatPadding;
@@ -991,6 +1003,7 @@ export default function PrismScene({
           cameraDistance + point.z * 48 * point.distance,
         ), backgroundRadius, 2 * Math.max(...poses.map((pose) => pose.radius)) + floatPadding)
         : [];
+      const introMeshes: { mesh: THREE.InstancedMesh; full: THREE.BufferGeometry; simplified: THREE.BufferGeometry }[] = [];
       const groups = poses.map((pose, poseIndex) => {
         const wordCount = formation.filter((point) => point.poseIndex === poseIndex).length;
         const backgroundCount = activeBackgroundPoints.filter((point) => point.poseIndex === poseIndex).length;
@@ -1015,8 +1028,13 @@ export default function PrismScene({
           word.add(mesh);
           instances.push(mesh);
           wordMeshes.push(mesh);
+          const simplified = backgroundGeometries.get(geometry);
+          if (simplified) introMeshes.push({ mesh, full: geometry, simplified });
           if (backgroundMatrix) {
             const dimmed = material.clone();
+            dimmed.transparent = true;
+            dimmed.opacity = 0;
+            dimmed.depthWrite = false;
             if ((material instanceof THREE.MeshStandardMaterial && dimmed instanceof THREE.MeshStandardMaterial) ||
                 (material instanceof THREE.MeshBasicMaterial && dimmed instanceof THREE.MeshBasicMaterial)) {
               backgroundColorPairs.push({ source: material, background: dimmed });
@@ -1050,11 +1068,22 @@ export default function PrismScene({
       const frustum = new THREE.Frustum();
       const projection = new THREE.Matrix4();
       const backgroundBounds = new THREE.Sphere();
-      const flightRotation = new THREE.Quaternion();
-      const flightAngles = new THREE.Euler();
-      const introFocus = new THREE.Vector3();
+      const indices = poses.map(() => 0);
+      let backgroundTransparent = true;
+      let simplifiedWord = false;
       if (variant === "original") updateBackground = (time) => {
-        const radius = 48;
+        const reveal = THREE.MathUtils.smoothstep(introProgress, backgroundRevealStart, 1);
+        const transparent = reveal < 1;
+        if (transparent !== backgroundTransparent) {
+          backgroundTransparent = transparent;
+          backgroundMaterials.forEach((material) => {
+            material.transparent = transparent;
+            material.depthWrite = !transparent;
+            material.needsUpdate = true;
+          });
+        }
+        backgroundMaterials.forEach((material) => { material.opacity = reveal; });
+        const radius = 48 * (0.82 + 0.18 * reveal);
         camera.updateMatrixWorld();
         frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         const visibleCounts = poses.map(() => 0);
@@ -1090,38 +1119,44 @@ export default function PrismScene({
         });
       };
       updateFormation = (progress, time, floatAmount) => {
-        const remaining = (1 - progress) ** 3;
-        const scatterAmount = Math.max(0, remaining - 0.08);
-        const expansion = 1 + (safeExpansion - 1) * Math.min(remaining / 0.08, 1)
-          + scatterAmount * 4 / Math.sqrt(minimumDistanceSquared) + remaining * 2;
-        const spinAmount = THREE.MathUtils.smoothstep(remaining, 0.08, 0.3);
-        const floating = floatAmount * THREE.MathUtils.smoothstep(progress, 0.7, 1);
-        flightRotation.setFromEuler(flightAngles.set(remaining * 0.15, remaining * 0.45, remaining * 0.12));
-        const indices = poses.map(() => 0);
+        const formationProgress = Math.min(progress / backgroundRevealStart, 1);
+        const useSimplifiedWord = formationProgress < 1;
+        if (useSimplifiedWord !== simplifiedWord) {
+          simplifiedWord = useSimplifiedWord;
+          introMeshes.forEach(({ mesh, full, simplified }) => { mesh.geometry = simplifiedWord ? simplified : full; });
+        }
+        const floating = floatAmount * THREE.MathUtils.smoothstep(formationProgress, 0.85, 1);
+        const halfHeight = viewHeight / (2 * initialWordScale);
+        const halfWidth = halfHeight * viewAspect;
+        indices.fill(0);
         formation.forEach((point, index) => {
-          position.copy(point.position).multiplyScalar(expansion).addScaledVector(point.scatter, scatterAmount).applyQuaternion(flightRotation);
-          position.x += Math.sin(time * 0.7 + index * 2.31) * 0.009 * floating;
-          position.y += Math.sin(time * 0.9 + index * 1.73) * 0.009 * floating;
-          position.z += Math.sin(time * 0.8 + index * 3.17) * 0.009 * floating;
-          if (point === focusPoint) introFocus.copy(position);
-          angles.set(
-            point.spin.x * spinAmount + Math.sin(time * 0.6 + index * 1.13) * 0.015 * floating,
-            point.spin.y * spinAmount + Math.sin(time * 0.7 + index * 2.47) * 0.015 * floating,
-            point.spin.z * spinAmount + Math.sin(time * 0.8 + index * 3.83) * 0.015 * floating,
-          );
-          rotation.copy(flightRotation).multiply(point.rotation).multiply(spin.setFromEuler(angles));
-          const stagger = THREE.MathUtils.clamp((point.position.x / (wordWidth * (variant === "large" ? 2 : 1)) + 0.5), 0, 1);
-          const reveal = THREE.MathUtils.smoothstep(progress * 1.4 - stagger * 0.4, 0, 1);
-          transform.compose(position, rotation, size.setScalar(point.scale * (0.7 + reveal * 0.3)));
+          const directionX = point.flightDirection.x;
+          const directionY = point.flightDirection.y;
+          const edge = Math.max(Math.abs(directionX), Math.abs(directionY));
+          const flight = THREE.MathUtils.smoothstep(formationProgress, point.flightDelay, point.flightEnd);
+          const curve = Math.sin(Math.PI * flight) * (1 - flight) * point.flightCurve;
+          position.set(
+            (directionX / edge * 1.15 - directionY * curve * 0.12) * halfWidth,
+            (directionY / edge * 1.15 + directionX * curve * 0.12) * halfHeight,
+            point.flightDepth,
+          ).lerp(point.position, flight);
+          rotation.copy(point.rotation).multiply(spin.setFromAxisAngle(point.flightAxis, point.flightTurns * (1 - flight)));
+          if (floating) {
+            position.x += Math.sin(time * 0.7 + index * 2.31) * 0.009 * floating;
+            position.y += Math.sin(time * 0.9 + index * 1.73) * 0.009 * floating;
+            position.z += Math.sin(time * 0.8 + index * 3.17) * 0.009 * floating;
+            angles.set(
+              Math.sin(time * 0.6 + index * 1.13) * 0.015 * floating,
+              Math.sin(time * 0.7 + index * 2.47) * 0.015 * floating,
+              Math.sin(time * 0.8 + index * 3.83) * 0.015 * floating,
+            );
+            rotation.multiply(spin.setFromEuler(angles));
+          }
+          transform.compose(position, rotation, size.setScalar(point.scale));
           groups[point.poseIndex].wordMeshes[0].setMatrixAt(indices[point.poseIndex]++, transform);
         });
         groups.forEach((group) => { group.wordMatrix.needsUpdate = true; });
-        word.updateMatrixWorld();
-        introFocus.applyMatrix4(word.matrixWorld);
-        const follow = 1 - THREE.MathUtils.smoothstep(progress, 0, 0.55);
-        spinCamera.position.x = introFocus.x * follow;
-        spinCamera.position.y = introFocus.y * follow;
-        spinCamera.fov = baseSpinFov * (0.04 + 0.96 * THREE.MathUtils.smoothstep(progress, 0.15, 0.95));
+        spinCamera.fov = baseSpinFov * (0.82 + 0.18 * THREE.MathUtils.smoothstep(formationProgress, 0, 1));
         spinCamera.updateProjectionMatrix();
       };
       introProgress = reducedMotion.matches ? 1 : 0;

@@ -172,7 +172,7 @@ export default function StarterExperience({ children }: { children: React.ReactN
           <Link className="help-link" href="/help" aria-label="Help and Legal">
             <Image src={`${svgPath}icon-10.svg`} alt="" width={16} height={16} />
             <span>Help &amp; Legal</span>
-            <small>v2.0</small>
+            <small>v.0</small>
           </Link>
           <p className="sidebar-disclaimer">Demo only. Not the official Mr. Bill website.</p>
           <button className="profile" type="button" aria-label="Open profile menu" aria-expanded={panel === "profile-sidebar"} aria-controls={panel === "profile-sidebar" ? "profile-panel" : undefined} onClick={(event) => togglePanel("profile-sidebar", event.currentTarget)}>
