@@ -153,13 +153,13 @@ export default function StarterExperience({ children }: { children: React.ReactN
       <aside className="sidebar" aria-label="Main sidebar">
         <div className="sidebar-top" data-chrome>
           <Link className="brand" href="/#top" aria-label="Mr. Bill home" onClick={returnToTop}>
-            <Image src={`${imagePath}mr-1.png`} alt="" width={800} height={94} priority />
-          </Link>
-          <button className="collapse-button" type="button" aria-label="Toggle sidebar" onClick={() => { setCollapsed(!collapsed); setMobileExpanded(!mobileExpanded); }}>
-            <Image className="collapse-arrow" src={`${svgPath}icon-6.svg`} alt="" width={14} height={14} />
+            <Image className="brand-wordmark" src={`${imagePath}mr-1.png`} alt="" width={800} height={94} priority />
             <Image className="sidebar-icon" src="/assets/app-icon.webp" alt="" width={32} height={32} />
-          </button>
+          </Link>
         </div>
+        <button className="collapse-button" type="button" aria-label="Toggle sidebar" onClick={() => { setCollapsed(!collapsed); setMobileExpanded(!mobileExpanded); }}>
+          <Image className="collapse-arrow" src={`${svgPath}icon-6.svg`} alt="" width={14} height={14} />
+        </button>
         <nav className="sidebar-nav" aria-label="Main navigation">
           {navigation.map((item) => (
             <Link key={item.href} href={item.href} className={`nav-link${pathname === item.href ? " active" : ""}`} aria-current={pathname === item.href ? "page" : undefined} title={item.label} data-nav-intro onClick={(event) => { setMobileExpanded(false); setPanel(null); if (item.href === "/") returnToTop(event); }}>

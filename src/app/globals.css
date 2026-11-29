@@ -33,10 +33,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 3; display: flex; width: 200px; flex-direction: column; background: var(--sidebar); border-right: 1px solid #252b2f; transition: width 200ms ease; }
 .sidebar-top { position: relative; display: flex; height: 44px; align-items: center; padding: 0 10px; }
 .brand { display: block; width: 176px; }
-.brand img { display: block; width: 100%; height: auto; filter: invert(1); }
+.brand .brand-wordmark { display: block; width: 100%; height: auto; filter: invert(1); }
+.brand .sidebar-icon { display: none; }
 .collapse-button { position: absolute; top: 5px; right: -17px; display: grid; width: 22px; height: 27px; place-items: center; border: 1px solid #252b2f; border-radius: 4px; background: var(--background); }
 .collapse-button img, .history-buttons img, .header-actions img, .help-link img { filter: invert(72%) sepia(10%) saturate(331%) hue-rotate(159deg); }
-.collapse-button .sidebar-icon { display: none; filter: none; }
 .sidebar-nav { display: grid; gap: 1px; padding: 2px 6px; }
 .nav-link { display: flex; min-height: 31px; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 4px; white-space: nowrap; font-size: 11px; font-weight: 500; }
 .nav-link img { flex: 0 0 22px; }
@@ -189,12 +189,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .archive-card > p { margin: 0; color: #89969e; font-size: 9px; letter-spacing: .1em; }
 .is-collapsed .sidebar { width: 60px; }
 .is-collapsed .main-column { width: calc(100% - 60px); margin-left: 60px; }
-.is-collapsed .brand, .is-collapsed .nav-link span, .is-collapsed .sidebar-bottom span, .is-collapsed .sidebar-bottom small { display: none; }
+.is-collapsed .nav-link span, .is-collapsed .sidebar-bottom span, .is-collapsed .sidebar-bottom small { display: none; }
 .is-collapsed .sidebar-disclaimer { display: none; }
 .is-collapsed .collapse-button img { transform: rotate(180deg); }
-.is-collapsed .collapse-button { top: 6px; right: auto; left: 14px; width: 32px; height: 32px; border: 0; background: transparent; }
-.is-collapsed .collapse-button .collapse-arrow { display: none; }
-.is-collapsed .collapse-button .sidebar-icon { display: block; transform: none; }
+.is-collapsed .brand { width: 32px; margin-left: 4px; }
+.is-collapsed .brand .brand-wordmark { display: none; }
+.is-collapsed .brand .sidebar-icon { display: block; }
 .is-collapsed .nav-link { justify-content: center; padding: 4px; }
 .is-collapsed .help-link, .is-collapsed .profile { justify-content: center; padding-right: 0; padding-left: 0; }
 @media (max-width: 900px) {
@@ -204,23 +204,23 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (max-width: 700px) {
   .sidebar { width: 60px; }
   .main-column { width: calc(100% - 60px); margin-left: 60px; }
-  .brand, .nav-link span, .sidebar-bottom span, .sidebar-bottom small { display: none; }
+  .nav-link span, .sidebar-bottom span, .sidebar-bottom small { display: none; }
   .sidebar-disclaimer { display: none; }
   .nav-link { justify-content: center; padding: 4px; }
   .help-link, .profile { justify-content: center; padding-right: 0; padding-left: 0; }
   .collapse-button img { transform: rotate(180deg); }
-  .collapse-button { top: 6px; right: auto; left: 14px; width: 32px; height: 32px; border: 0; background: transparent; }
-  .collapse-button .collapse-arrow { display: none; }
-  .collapse-button .sidebar-icon { display: block; transform: none; }
+  .brand { width: 32px; margin-left: 4px; }
+  .brand .brand-wordmark { display: none; }
+  .brand .sidebar-icon { display: block; }
   .mobile-expanded .sidebar { width: 200px; box-shadow: 10px 0 35px #0009; }
-  .mobile-expanded .brand, .mobile-expanded .nav-link span, .mobile-expanded .sidebar-bottom span, .mobile-expanded .sidebar-bottom small { display: block; }
+  .mobile-expanded .nav-link span, .mobile-expanded .sidebar-bottom span, .mobile-expanded .sidebar-bottom small { display: block; }
+  .mobile-expanded .brand { width: 176px; margin-left: 0; }
+  .mobile-expanded .brand .brand-wordmark { display: block; }
+  .mobile-expanded .brand .sidebar-icon { display: none; }
   .mobile-expanded .sidebar-disclaimer { display: block; }
   .mobile-expanded .nav-link { justify-content: flex-start; padding: 4px 10px; }
   .mobile-expanded .help-link, .mobile-expanded .profile { justify-content: flex-start; padding-right: 15px; padding-left: 15px; }
   .mobile-expanded .collapse-button img { transform: none; }
-  .mobile-expanded .collapse-button { top: 5px; right: -17px; left: auto; width: 22px; height: 27px; border: 1px solid #252b2f; background: var(--background); }
-  .mobile-expanded .collapse-button .collapse-arrow { display: block; }
-  .mobile-expanded .collapse-button .sidebar-icon { display: none; }
   .topbar { padding-right: 20px; padding-left: 28px; }
   .scroll-cue { bottom: 28px; font-size: 8px; }
   .landing-intro { padding: 70px 0; }
@@ -247,7 +247,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-:root[data-theme="light"] .brand img { filter: none; }
+:root[data-theme="light"] .brand .brand-wordmark { filter: none; }
 :root[data-theme="light"] .sidebar,
 :root[data-theme="light"] .sidebar-bottom,
 :root[data-theme="light"] .help-link,

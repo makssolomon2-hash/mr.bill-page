@@ -79,9 +79,10 @@ const modelPaths = [
 const meditationIndex = 2;
 const pluckNotes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const pastelColors = [0xece2e2, 0xe2ecec, 0x7373e6, 0xe67ee6].map((color) => new THREE.Color(color));
+const backgroundPastelColors = [0x9ebde8, 0xe8aeca, 0xb3a7e8].map((color) => new THREE.Color(color));
 const noteFrequency = (note: number, octave: number) => 440 * 2 ** (((octave + 1) * 12 + note - 69) / 12);
-const pastelTint = (color: number, strength: number) =>
-  new THREE.Color(1, 1, 1).lerp(pastelColors[Math.floor(color * pastelColors.length)], 0.05 + strength * 0.05);
+const pastelTint = (color: number, strength: number, colors = pastelColors) =>
+  new THREE.Color(1, 1, 1).lerp(colors[Math.floor(color * colors.length)], 0.05 + strength * 0.05);
 const faces = [...facePoints.values()];
 const wordPoints = faces.flatMap(({ x, y }) =>
   [-0.75, 0, 0.75].map((z) => ({ x, y, z })),
@@ -95,24 +96,30 @@ faces.forEach(({ x, y }, index) => {
   });
 });
 const backgroundCount = 2400;
-const introDuration = 5.2;
-const backgroundRevealStart = 0.75;
+const introDuration = 4.2;
+const wordFormationEnd = 3.9 / introDuration;
+const backgroundRevealStart = 1.5 / introDuration;
+const backgroundRevealEnd = 3.95 / introDuration;
 const backgroundPoints = Array.from({ length: backgroundCount }, (_, index) => {
   const random = (seed: number) => fraction(Math.sin(index * 127.1 + seed * 311.7) * 43758.5453);
   const y = 1 - 2 * (index + 0.1 + random(1) * 0.8) / backgroundCount;
   const ring = Math.sqrt(1 - y * y);
   const angle = index * Math.PI * (3 - Math.sqrt(5)) + (random(2) - 0.5) * 0.45;
+  const distance = 0.8 + random(3) * 0.4;
+  const size = 0.5 + random(4) ** 2 * 1.5;
   return {
     x: Math.cos(angle) * ring,
     y,
     z: Math.sin(angle) * ring,
-    distance: 0.8 + random(3) * 0.4,
-    size: 0.5 + random(4) ** 2 * 1.5,
+    distance,
+    size,
     phase: random(5) * Math.PI * 2,
     rotation: new THREE.Euler((random(6) - 0.5) * 0.3, (random(7) - 0.5) * 0.5, (random(8) - 0.5) * 0.3),
     poseIndex: Math.floor(random(9) * modelPaths.length),
     direction: index % 2 ? 1 : -1,
-    tint: pastelTint(random(10), random(11)),
+    tint: pastelTint(random(10), random(11), backgroundPastelColors)
+      .multiplyScalar(1 - 0.12 * ((distance - 0.8) / 0.4) - 0.05 * ((2 - size) / 1.5)),
+    turnDelay: random(12) * 0.16,
   };
 });
 
@@ -349,6 +356,7 @@ export default function PrismScene({
     let elapsed = 0;
     let introProgress = 1;
     let wordVisible = true;
+    let baseLookFov = camera.fov;
     let baseSpinFov = spinCamera.fov;
     let viewHeight = 1;
     let viewAspect = 1;
@@ -504,7 +512,8 @@ export default function PrismScene({
         closeupModel.position.x = -closeupEyeX * closeupModel.scale.x;
       }
       camera.aspect = aspect;
-      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * cameraDistance)));
+      baseLookFov = THREE.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * cameraDistance)));
+      camera.fov = baseLookFov;
       camera.updateProjectionMatrix();
       spinCamera.aspect = aspect;
       baseSpinFov = THREE.MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * spinDistance)));
@@ -528,12 +537,12 @@ export default function PrismScene({
       elapsed += delta;
       closeupPivot.position.y = Math.sin(elapsed * 0.14) * 0.1;
       if (introProgress < 1) {
-        const forming = introProgress < backgroundRevealStart;
+        const forming = introProgress < wordFormationEnd;
         introProgress = Math.min(1, introProgress + delta / introDuration);
         if (forming) updateFormation?.(introProgress, elapsed, 1);
       }
       if (time - lastFormationTime >= 1000 / 30) {
-        if (introProgress >= backgroundRevealStart && wordVisible) updateFormation?.(introProgress, elapsed, 1);
+        if (introProgress >= wordFormationEnd && wordVisible) updateFormation?.(introProgress, elapsed, 1);
         if (introProgress > backgroundRevealStart) backgroundDirty = true;
         lastFormationTime = time;
       }
@@ -982,11 +991,12 @@ export default function PrismScene({
             Math.sin(random(12) * Math.PI * 2),
           ),
           flightDepth: 105 + random(13) * 55,
-          flightDelay: random(14) * 0.12,
-          flightEnd: 0.8 + random(17) * 0.2,
+          flightDelay: random(14) * 0.08,
+          flightEnd: 0.74 + random(17) * 0.26,
           flightAxis: new THREE.Vector3(random(18) - 0.5, random(19) - 0.5, random(20) - 0.5).normalize(),
           flightTurns: (random(21) < 0.5 ? -1 : 1) * Math.PI * (2 + random(22)),
           flightCurve: (random(23) - 0.5) * 2,
+          flightDistance: 1.7 + random(24) * 1.0,
           tint: pastelTint(random(15), random(16)),
         };
       });
@@ -1013,13 +1023,18 @@ export default function PrismScene({
         const backgroundMatrix = variant === "original"
           ? new THREE.InstancedBufferAttribute(new Float32Array(backgroundCount * 16), 16)
           : null;
+        const backgroundEyeMatrix = variant === "original"
+          ? new THREE.InstancedBufferAttribute(new Float32Array(backgroundCount * 16), 16)
+          : null;
         const backgroundColors = variant === "original"
           ? new THREE.InstancedBufferAttribute(new Float32Array(backgroundCount * 3), 3)
           : null;
         backgroundMatrix?.setUsage(THREE.DynamicDrawUsage);
+        backgroundEyeMatrix?.setUsage(THREE.DynamicDrawUsage);
         backgroundColors?.setUsage(THREE.DynamicDrawUsage);
         const wordMeshes: THREE.InstancedMesh[] = [];
-        const backgroundMeshes: THREE.InstancedMesh[] = [];
+        const backgroundBodies: THREE.InstancedMesh[] = [];
+        const backgroundEyes: THREE.InstancedMesh[] = [];
         pose.parts.forEach(({ geometry, material }) => {
           const mesh = new THREE.InstancedMesh(geometry, material, wordCount);
           mesh.instanceMatrix = wordMatrix;
@@ -1030,28 +1045,30 @@ export default function PrismScene({
           wordMeshes.push(mesh);
           const simplified = backgroundGeometries.get(geometry);
           if (simplified) introMeshes.push({ mesh, full: geometry, simplified });
-          if (backgroundMatrix) {
+          if (backgroundMatrix && backgroundEyeMatrix) {
             const dimmed = material.clone();
-            dimmed.transparent = true;
-            dimmed.opacity = 0;
-            dimmed.depthWrite = false;
+            dimmed.transparent = false;
+            dimmed.opacity = 1;
+            dimmed.depthWrite = true;
             if ((material instanceof THREE.MeshStandardMaterial && dimmed instanceof THREE.MeshStandardMaterial) ||
                 (material instanceof THREE.MeshBasicMaterial && dimmed instanceof THREE.MeshBasicMaterial)) {
               backgroundColorPairs.push({ source: material, background: dimmed });
             }
             if ("emissive" in dimmed && dimmed.emissive instanceof THREE.Color) dimmed.emissive.multiplyScalar(0.12);
             const backgroundMesh = new THREE.InstancedMesh(backgroundGeometries.get(geometry) ?? geometry, dimmed, backgroundCount);
-            backgroundMesh.instanceMatrix = backgroundMatrix;
-            if (material.name !== "Double Sided Material") backgroundMesh.instanceColor = backgroundColors;
+            const isEye = material.name === "Double Sided Material";
+            backgroundMesh.instanceMatrix = isEye ? backgroundEyeMatrix : backgroundMatrix;
+            if (!isEye) backgroundMesh.instanceColor = backgroundColors;
+            backgroundMesh.count = 0;
             backgroundMesh.frustumCulled = false;
             backgroundScene.add(backgroundMesh);
             backgroundInstances.push(backgroundMesh);
-            backgroundMeshes.push(backgroundMesh);
+            (isEye ? backgroundEyes : backgroundBodies).push(backgroundMesh);
             backgroundMaterials.push(dimmed);
           }
         });
         hitGroups.push({ mesh: wordMeshes[0], radius: pose.radius });
-        return { wordMatrix, wordColors, wordMeshes, backgroundMatrix, backgroundColors, backgroundMeshes };
+        return { wordMatrix, wordColors, wordMeshes, backgroundMatrix, backgroundEyeMatrix, backgroundColors, backgroundBodies, backgroundEyes };
       });
       const colorIndices = poses.map(() => 0);
       formation.forEach((point) => {
@@ -1069,25 +1086,21 @@ export default function PrismScene({
       const projection = new THREE.Matrix4();
       const backgroundBounds = new THREE.Sphere();
       const indices = poses.map(() => 0);
-      let backgroundTransparent = true;
       let simplifiedWord = false;
       if (variant === "original") updateBackground = (time) => {
-        const reveal = THREE.MathUtils.smoothstep(introProgress, backgroundRevealStart, 1);
-        const transparent = reveal < 1;
-        if (transparent !== backgroundTransparent) {
-          backgroundTransparent = transparent;
-          backgroundMaterials.forEach((material) => {
-            material.transparent = transparent;
-            material.depthWrite = !transparent;
-            material.needsUpdate = true;
-          });
-        }
-        backgroundMaterials.forEach((material) => { material.opacity = reveal; });
-        const radius = 48 * (0.82 + 0.18 * reveal);
+        const reveal = THREE.MathUtils.clamp((introProgress - backgroundRevealStart) / (backgroundRevealEnd - backgroundRevealStart), 0, 1);
+        const tunnel = THREE.MathUtils.smoothstep(reveal, 0, 1);
+        const radius = 48 * (0.82 + 0.18 * tunnel);
+        camera.fov = baseLookFov * (1.18 - 0.18 * tunnel);
+        camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
         frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         const visibleCounts = poses.map(() => 0);
+        const visibleEyeCounts = poses.map(() => 0);
         activeBackgroundPoints.forEach((point) => {
+          const delay = point.turnDelay * 2.5;
+          const entrance = THREE.MathUtils.clamp((reveal - delay) / (1 - delay), 0, 1);
+          if (entrance === 0) return;
           position.set(
             point.x * radius * point.distance,
             point.y * radius * point.distance,
@@ -1104,22 +1117,31 @@ export default function PrismScene({
             point.rotation.y + Math.sin(time * 0.1 + point.phase) * 0.08 * point.direction,
             point.rotation.z + Math.sin(time * 0.06 + point.phase) * 0.05,
           );
-          size.setScalar(point.size);
+          size.setScalar(point.size * THREE.MathUtils.smoothstep(entrance, 0, 0.35));
           rotation.setFromRotationMatrix(facing.lookAt(camera.position, position, up)).multiply(spin.setFromEuler(angles));
+          const turn = THREE.MathUtils.smoothstep(entrance, 0.1, 0.92);
+          if (turn < 1) {
+            rotation.multiply(spin.setFromAxisAngle(up, point.direction * Math.PI * (1 - turn)));
+          }
           transform.compose(position, rotation, size);
           const group = groups[point.poseIndex];
           const index = visibleCounts[point.poseIndex]++;
-          group.backgroundMeshes[0].setMatrixAt(index, transform);
+          group.backgroundBodies[0].setMatrixAt(index, transform);
           group.backgroundColors?.setXYZ(index, point.tint.r, point.tint.g, point.tint.b);
+          if (turn === 1) {
+            group.backgroundEyes[0].setMatrixAt(visibleEyeCounts[point.poseIndex]++, transform);
+          }
         });
         groups.forEach((group, index) => {
-          group.backgroundMeshes.forEach((mesh) => { mesh.count = visibleCounts[index]; });
+          group.backgroundBodies.forEach((mesh) => { mesh.count = visibleCounts[index]; });
+          group.backgroundEyes.forEach((mesh) => { mesh.count = visibleEyeCounts[index]; });
           if (group.backgroundMatrix) group.backgroundMatrix.needsUpdate = true;
+          if (group.backgroundEyeMatrix) group.backgroundEyeMatrix.needsUpdate = true;
           if (group.backgroundColors) group.backgroundColors.needsUpdate = true;
         });
       };
       updateFormation = (progress, time, floatAmount) => {
-        const formationProgress = Math.min(progress / backgroundRevealStart, 1);
+        const formationProgress = Math.min(progress / wordFormationEnd, 1);
         const useSimplifiedWord = formationProgress < 1;
         if (useSimplifiedWord !== simplifiedWord) {
           simplifiedWord = useSimplifiedWord;
@@ -1132,12 +1154,12 @@ export default function PrismScene({
         formation.forEach((point, index) => {
           const directionX = point.flightDirection.x;
           const directionY = point.flightDirection.y;
-          const edge = Math.max(Math.abs(directionX), Math.abs(directionY));
           const flight = THREE.MathUtils.smoothstep(formationProgress, point.flightDelay, point.flightEnd);
           const curve = Math.sin(Math.PI * flight) * (1 - flight) * point.flightCurve;
+          const startDistance = point.flightDistance * 0.82 * (1 - point.flightDepth * initialWordScale / spinDistance);
           position.set(
-            (directionX / edge * 1.15 - directionY * curve * 0.12) * halfWidth,
-            (directionY / edge * 1.15 + directionX * curve * 0.12) * halfHeight,
+            (directionX * startDistance - directionY * curve * 0.2) * halfWidth,
+            (directionY * startDistance + directionX * curve * 0.2) * halfHeight,
             point.flightDepth,
           ).lerp(point.position, flight);
           rotation.copy(point.rotation).multiply(spin.setFromAxisAngle(point.flightAxis, point.flightTurns * (1 - flight)));
