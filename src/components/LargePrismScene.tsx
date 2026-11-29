@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-import PrismScene from "@/components/PrismScene";
+import PrismScene, { type PrismSceneProps } from "@/components/PrismScene";
 
-export default function LargePrismScene({ sceneSwitch }: { sceneSwitch?: ReactNode }) {
-  return <PrismScene variant="large" sceneSwitch={sceneSwitch} />;
+export default function LargePrismScene(props: PrismSceneProps) {
+  return <PrismScene {...props} variant="large" />;
 }

@@ -8,9 +8,17 @@
 .hero-model canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 .hero-model-status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; color: var(--muted); text-align: center; }
 .hero-model-controls { position: absolute; z-index: 2; bottom: 14px; left: 16px; display: flex; max-width: calc(100% - 32px); flex-wrap: wrap; gap: 6px; }
+.hero-model-control-panel { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-model-control-panel[hidden] { display: none; }
 .hero-model-controls button { min-height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--sidebar); color: var(--muted); font-size: 10px; }
 .hero-model-controls button:hover:not(:disabled), .hero-model-controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .hero-model-controls button:disabled { opacity: .4; cursor: not-allowed; }
+.hero-note-selector { display: flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 6px; border-radius: 14px; background: var(--sidebar); color: var(--muted); font-size: 10px; }
+.hero-note-selector select, .hero-note-selector input { min-height: 28px; padding: 0 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--sidebar); color: var(--muted); font-size: 10px; }
+.hero-note-selector input { width: 65px; }
+.hero-note-selector input[aria-invalid="true"] { border-color: #d86868; }
+.hero-note-selector select:disabled, .hero-note-selector input:disabled { opacity: .4; cursor: not-allowed; }
+.hero-sound-status { flex-basis: 100%; color: var(--muted); font-size: 10px; }
 @media (max-width: 600px) {
   .hero-model-controls { bottom: 72px; }
 }

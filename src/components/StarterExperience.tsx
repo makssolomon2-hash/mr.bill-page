@@ -58,6 +58,11 @@ export default function StarterExperience({ children }: { children: React.ReactN
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<"profile-sidebar" | "profile-header" | "notifications" | null>(null);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   function togglePanel(next: "profile-sidebar" | "profile-header" | "notifications", trigger: HTMLButtonElement) {
     panelTrigger.current = trigger;
@@ -151,7 +156,8 @@ export default function StarterExperience({ children }: { children: React.ReactN
             <Image src={`${imagePath}mr-1.png`} alt="" width={800} height={94} priority />
           </Link>
           <button className="collapse-button" type="button" aria-label="Toggle sidebar" onClick={() => { setCollapsed(!collapsed); setMobileExpanded(!mobileExpanded); }}>
-            <Image src={`${svgPath}icon-6.svg`} alt="" width={14} height={14} />
+            <Image className="collapse-arrow" src={`${svgPath}icon-6.svg`} alt="" width={14} height={14} />
+            <Image className="sidebar-icon" src="/assets/app-icon.webp" alt="" width={32} height={32} />
           </button>
         </div>
         <nav className="sidebar-nav" aria-label="Main navigation">
@@ -166,11 +172,12 @@ export default function StarterExperience({ children }: { children: React.ReactN
           <Link className="help-link" href="/help" aria-label="Help and Legal">
             <Image src={`${svgPath}icon-10.svg`} alt="" width={16} height={16} />
             <span>Help &amp; Legal</span>
-            <small>v0.16.11</small>
+            <small>v2.0</small>
           </Link>
+          <p className="sidebar-disclaimer">Demo only. Not the official Mr. Bill website.</p>
           <button className="profile" type="button" aria-label="Open profile menu" aria-expanded={panel === "profile-sidebar"} aria-controls={panel === "profile-sidebar" ? "profile-panel" : undefined} onClick={(event) => togglePanel("profile-sidebar", event.currentTarget)}>
             <Image src={`${imagePath}image.png`} alt="" width={28} height={28} />
-            <span><strong>MR. BILL</strong><small>Hardcore Abletoneer</small></span>
+            <span><strong>SLMN</strong><small>Hardcore Abletoneer</small></span>
           </button>
         </div>
       </aside>
@@ -202,7 +209,7 @@ export default function StarterExperience({ children }: { children: React.ReactN
         <div className={`profile-panel ${panel}`} id="profile-panel" ref={panelRef} role="region" aria-label="Profile menu">
           <div className="profile-panel-heading">
             <Image src={`${imagePath}image.png`} alt="" width={38} height={38} />
-            <div><strong>MR. BILL</strong><span>Hardcore Abletoneer</span></div>
+            <div><strong>SLMN</strong><span>Hardcore Abletoneer</span></div>
             <button type="button" aria-label="Close profile menu" onClick={() => { setPanel(null); panelTrigger.current?.focus(); }}>×</button>
           </div>
           <div className="profile-panel-links">
@@ -212,8 +219,17 @@ export default function StarterExperience({ children }: { children: React.ReactN
             <button type="button" disabled><Image src={`${imagePath}theartof.png`} alt="" width={23} height={23} /> Settings <small>Demo</small></button>
             <Link href="/help" onClick={() => setPanel(null)}><Image src={`${imagePath}privacy.png`} alt="" width={23} height={23} /> Help &amp; feedback <span aria-hidden="true">›</span></Link>
           </div>
-          <div className="profile-preferences"><p>Theme <span>Dark</span></p><p>Language <span>English</span></p></div>
-          <p className="profile-demo-note">Demo profile &mdash; account actions are not available.</p>
+          <div className="profile-preferences">
+            <div className="theme-setting">
+              <span>Theme</span>
+              <button className="theme-toggle" type="button" role="switch" aria-label="Light theme" aria-checked={theme === "light"} title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                <svg className="theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z" /></svg>
+                <svg className="theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42" /></svg>
+              </button>
+            </div>
+            <p>Language <span>English</span></p>
+          </div>
+          <p className="profile-demo-note">Demo only. This is not the official mrbillstunes.com website. Account actions are unavailable.</p>
         </div>
       )}
       {panel === "notifications" && (

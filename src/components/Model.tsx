@@ -6,6 +6,8 @@ import LargePrismScene from "@/components/LargePrismScene";
 
 export default function Model() {
   const [large, setLarge] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const switchRef = useRef<HTMLButtonElement>(null);
   const switched = useRef(false);
 
@@ -29,7 +31,8 @@ export default function Model() {
     </button>
   ) : null;
 
+  const controls = { sceneSwitch, controlsOpen, setControlsOpen, soundEnabled, setSoundEnabled };
   return large
-    ? <LargePrismScene sceneSwitch={sceneSwitch} />
-    : <PrismScene sceneSwitch={sceneSwitch} />;
+    ? <LargePrismScene {...controls} />
+    : <PrismScene {...controls} />;
 }
