@@ -32,7 +32,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .app-shell { display: flex; min-height: 100svh; }
 .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 3; display: flex; width: 200px; flex-direction: column; background: var(--sidebar); border-right: 1px solid #252b2f; transition: width 200ms ease; }
 .sidebar-top { position: relative; display: flex; height: 44px; align-items: center; padding: 0 10px; }
-.brand { display: block; width: 176px; }
+.brand { display: block; width: 176px; transition: transform 160ms ease; }
+.brand:active { transform: translateY(1px) scale(.97); }
 .brand .brand-wordmark { display: block; width: 100%; height: auto; filter: invert(1); }
 .brand .sidebar-icon { display: none; }
 .collapse-button { position: absolute; top: 5px; right: -17px; display: grid; width: 22px; height: 27px; place-items: center; border: 1px solid #252b2f; border-radius: 4px; background: var(--background); }
@@ -51,6 +52,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .profile img { border-radius: 50%; background: #111; }
 .profile strong, .profile small { display: block; white-space: nowrap; font-size: 10px; }
 .profile small { color: #82909b; font-size: 9px; }
+.sidebar .collapse-button, .sidebar .nav-link, .sidebar .help-link, .sidebar .profile { transition: translate 160ms ease, scale 160ms ease; }
+/* GSAP sets individual transforms inline on navigation links during the intro. */
+.sidebar .collapse-button:active, .sidebar .nav-link:active, .sidebar .help-link:active, .sidebar .profile:active { translate: 0 1px !important; scale: .97 !important; }
 .main-column { position: relative; width: calc(100% - 200px); min-height: 100svh; margin-left: 200px; transition: width 200ms ease, margin-left 200ms ease; }
 .topbar { position: relative; z-index: 2; display: flex; height: 44px; align-items: center; justify-content: space-between; padding: 0 40px 0 50px; border-bottom: 1px solid #252b2f; }
 .history-buttons, .header-actions { display: flex; align-items: center; gap: 5px; }
@@ -192,7 +196,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .is-collapsed .nav-link span, .is-collapsed .sidebar-bottom span, .is-collapsed .sidebar-bottom small { display: none; }
 .is-collapsed .sidebar-disclaimer { display: none; }
 .is-collapsed .collapse-button img { transform: rotate(180deg); }
-.is-collapsed .brand { width: 32px; margin-left: 4px; }
+.is-collapsed .brand { display: block; width: 32px; margin-left: 4px; }
 .is-collapsed .brand .brand-wordmark { display: none; }
 .is-collapsed .brand .sidebar-icon { display: block; }
 .is-collapsed .nav-link { justify-content: center; padding: 4px; }
@@ -209,12 +213,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .nav-link { justify-content: center; padding: 4px; }
   .help-link, .profile { justify-content: center; padding-right: 0; padding-left: 0; }
   .collapse-button img { transform: rotate(180deg); }
-  .brand { width: 32px; margin-left: 4px; }
+  .brand { display: block; width: 32px; margin-left: 4px; }
   .brand .brand-wordmark { display: none; }
   .brand .sidebar-icon { display: block; }
   .mobile-expanded .sidebar { width: 200px; box-shadow: 10px 0 35px #0009; }
   .mobile-expanded .nav-link span, .mobile-expanded .sidebar-bottom span, .mobile-expanded .sidebar-bottom small { display: block; }
-  .mobile-expanded .brand { width: 176px; margin-left: 0; }
+  .mobile-expanded .brand { display: block; width: 176px; margin-left: 0; }
   .mobile-expanded .brand .brand-wordmark { display: block; }
   .mobile-expanded .brand .sidebar-icon { display: none; }
   .mobile-expanded .sidebar-disclaimer { display: block; }

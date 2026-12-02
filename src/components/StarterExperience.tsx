@@ -154,7 +154,7 @@ export default function StarterExperience({ children }: { children: React.ReactN
         <div className="sidebar-top" data-chrome>
           <Link className="brand" href="/#top" aria-label="Mr. Bill home" onClick={returnToTop}>
             <Image className="brand-wordmark" src={`${imagePath}mr-1.png`} alt="" width={800} height={94} priority />
-            <Image className="sidebar-icon" src="/assets/app-icon.webp" alt="" width={32} height={32} />
+            <Image className="sidebar-icon" src="/assets/app-icon.webp" alt="" width={32} height={32} loading="eager" unoptimized />
           </Link>
         </div>
         <button className="collapse-button" type="button" aria-label="Toggle sidebar" onClick={() => { setCollapsed(!collapsed); setMobileExpanded(!mobileExpanded); }}>
