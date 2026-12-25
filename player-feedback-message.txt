@@ -1,0 +1,11 @@
+Hi Mr. Bill,
+
+I've been enjoying the livestreams, but finding an exact moment in a six- or seven-hour video can be tricky with the progress bar alone. A small movement on the timeline can jump past the part I'm trying to hear.
+
+Would you consider adding 10-second and 30-second skip buttons in both directions? They would make it much easier to repeat a technique or move through a session without losing your place.
+
+I've put together a small, non-playing player mockup to show what I mean. It also demonstrates a field for jumping directly to a timestamp in hours, minutes, and seconds, and arrow-key shortcuts: left/right for 10 seconds, or Shift + left/right for 30 seconds. Searchable transcripts and chapter markers could also help people find specific topics in longer streams.
+
+The mockup hides the controls in fullscreen when the pointer leaves or after five seconds of inactivity, and brings them back when the pointer moves. It's just an idea for making the viewing experience a little easier to navigate.
+
+Thanks for all the work you put into these sessions!
